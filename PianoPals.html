@@ -67,11 +67,11 @@ label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   </div>
   <p class="mute">Put your right thumb on middle C, the white key just left of the two black keys near the middle of the piano. Press it to check that "I hear" says C.</p>
   <h2>Songs</h2>
+  <div id="filters" class="row" style="margin-bottom:12px"></div>
   <div id="songs" class="grid"></div>
   <details class="card"><summary><b>Grown-up settings</b></summary>
     <p><label>Timing grace <select id="grace"><option value="0.5">Very gentle</option><option value="0.35">Gentle</option><option value="0.22">Sharp</option></select></label></p>
     <p><label><input type="checkbox" id="anyoct"> Count the right letter in any octave</label></p>
-    <p><label><input type="checkbox" id="unlock"> Unlock every song</label></p>
     <p><label>Microphone delay fix <input type="range" id="lat" min="0" max="250" step="10"><span id="latv"></span></label><span class="mute">Raise this if on-time notes are marked late.</span></p>
     <p><button id="del">Delete this player</button></p>
   </details>
@@ -140,17 +140,45 @@ class NoteListener{
   }
 }
 
-/* ---------- songs: "Note:beats", all traditional tunes ---------- */
-const parse=s=>{let b=0;return s.trim().split(/\s+/).map(x=>{const [n,l]=x.split(':');const midi={C:60,D:62,E:64,F:65,G:67,A:69,B:71,c:72}[n];const len=l.includes('/')?l.split('/')[0]/l.split('/')[1]:+l;const o={midi,beat:b,len};b+=len;return o})};
-const SONGS=[
- {id:'buns',name:'Hot Cross Buns',tip:'3 notes: C D E',bpm:76,seq:'E:1 D:1 C:2 E:1 D:1 C:2 C:.5 C:.5 C:.5 C:.5 D:.5 D:.5 D:.5 D:.5 E:1 D:1 C:2'},
- {id:'mary',name:'Mary Had a Little Lamb',tip:'4 notes: C D E G',bpm:80,seq:'E:1 D:1 C:1 D:1 E:1 E:1 E:2 D:1 D:1 D:2 E:1 G:1 G:2 E:1 D:1 C:1 D:1 E:1 E:1 E:1 E:1 D:1 D:1 E:1 D:1 C:4'},
- {id:'twinkle',name:'Twinkle Twinkle Little Star',tip:'6 notes, C up to A',bpm:80,seq:'C:1 C:1 G:1 G:1 A:1 A:1 G:2 F:1 F:1 E:1 E:1 D:1 D:1 C:2 G:1 G:1 F:1 F:1 E:1 E:1 D:2 G:1 G:1 F:1 F:1 E:1 E:1 D:2 C:1 C:1 G:1 G:1 A:1 A:1 G:2 F:1 F:1 E:1 E:1 D:1 D:1 C:2'},
- {id:'bridge',name:'London Bridge',tip:'Longer notes and quick steps',bpm:88,seq:'G:1.5 A:.5 G:1 F:1 E:1 F:1 G:2 D:1 E:1 F:2 E:1 F:1 G:2 G:1.5 A:.5 G:1 F:1 E:1 F:1 G:2 D:2 G:2 E:1 C:3'},
- {id:'row',name:'Row, Row, Row Your Boat',tip:'High C and bouncy rhythm',bpm:64,seq:'C:1 C:1 C:2/3 D:1/3 E:1 E:2/3 D:1/3 E:2/3 F:1/3 G:2 c:1/3 c:1/3 c:1/3 G:1/3 G:1/3 G:1/3 E:1/3 E:1/3 E:1/3 C:1/3 C:1/3 C:1/3 G:2/3 F:1/3 E:2/3 D:1/3 C:2'}
-].map(s=>({...s,notes:parse(s.seq)}));
-const RANKS=[[0,'Little Listener'],[100,'Key Explorer'],[250,'Melody Maker'],[500,'Rhythm Ranger'],[900,'Piano Star'],[1500,'Maestro']];
-const COLORS={0:'#ff5a5f',2:'#ff9f1c',4:'#ffd60a',5:'#43c463',7:'#2ec4d6',9:'#6c7bff',11:'#c264e0'};
+/* ---------- songs: traditional and public-domain tunes, simplified ---------- */
+const parse=s=>{let b=0;const out=[];for(const x of s.trim().split(/\s+/)){const [n,l='1']=x.split(':');const len=l.includes('/')?l.split('/')[0]/l.split('/')[1]:+l;
+  if(n!=='R')out.push({midi:60+NAMES.indexOf(n.replace(/[',]/g,''))+(n.includes("'")?12:0)-(n.includes(',')?12:0),beat:b,len});b+=len}return out};
+const SONGS=`
+buns|Hot Cross Buns|n|1|76|E D C:2 E D C:2 C:.5 C:.5 C:.5 C:.5 D:.5 D:.5 D:.5 D:.5 E D C:2
+mary|Mary Had a Little Lamb|n|1|80|E D C D E E E:2 D D D:2 E G G:2 E D C D E E E E D D E D C:4
+auclair|Au Clair de la Lune|n|1|84|C C C D E:2 D:2 C E D D C:4 C C C D E:2 D:2 C E D D C:4 D D D D A,:2 A,:2 D C B, A, G,:4 C C C D E:2 D:2 C E D D C:4
+lightly|Lightly Row|n|1|92|G E E:2 F D D:2 C D E F G G G:2 G E E:2 F D D:2 C E G G C:4 D D D D D E F:2 E E E E E F G:2 G E E:2 F D D:2 C E G G C:4
+frere|Frère Jacques|n|2|88|C D E C C D E C E F G:2 E F G:2 G:.5 A:.5 G:.5 F:.5 E C G:.5 A:.5 G:.5 F:.5 E C C G, C:2 C G, C:2
+twinkle|Twinkle Twinkle Little Star|n|2|80|C C G G A A G:2 F F E E D D C:2 G G F F E E D:2 G G F F E E D:2 C C G G A A G:2 F F E E D D C:2
+jingle|Jingle Bells (chorus)|n|2|96|E E E:2 E E E:2 E G C:1.5 D:.5 E:4 F F F:1.5 F:.5 F E E E:.5 E:.5 E D D E D:2 G:2 E E E:2 E E E:2 E G C:1.5 D:.5 E:4 F F F:1.5 F:.5 F E E E:.5 E:.5 G G F D C:4
+ode|Ode to Joy (Beethoven)|c|2|92|E E F G G F E D C C D E E:1.5 D:.5 D:2 E E F G G F E D C C D E D:1.5 C:.5 C:2 D D E C D E:.5 F:.5 E C D E:.5 F:.5 E D C D G,:2 E E F G G F E D C C D E D:1.5 C:.5 C:2
+saints|When the Saints Go Marching In|n|2|112|C E F G:4 R C E F G:4 R C E F G:2 E:2 C:2 E:2 D:4 R E E D C:3 C E:2 G:2 G F:3 E F G:2 E:2 C:2 D:2 C:4
+surprise|Surprise Symphony (Haydn)|c|2|84|C C E E G G E:2 F F D D B, B, G,:2 C C E E G G E:2 C' C' F# F# G:2
+oldmac|Old MacDonald|n|2|92|C C C G, A, A, G,:2 E E D D C:3 G, C C C G, A, A, G,:2 E E D D C:4
+newworld|New World Largo (Dvořák)|c|2|66|E:1.5 G:.5 G:2 E:1.5 D:.5 C:2 D E G E D:4 E:1.5 G:.5 G:2 E:1.5 D:.5 C:2 D E D:1.5 C:.5 C:4
+bridge|London Bridge|n|3|88|G:1.5 A:.5 G F E F G:2 D E F:2 E F G:2 G:1.5 A:.5 G F E F G:2 D:2 G:2 E C:3
+yankee|Yankee Doodle|n|3|96|C C D E C E D G, C C D E C:2 B,:2 C C D E F E D C B, G, A, B, C:2 C:2
+thisold|This Old Man|n|3|92|G E G:2 G E G:2 A G F E D E F:2 E:.5 F:.5 G C C:.5 C:.5 C:.5 D:.5 E:.5 F:.5 G:2 G D D F E D C:2
+clementine|Clementine|n|3|88|C:.5 C:.5 C G, E:.5 E:.5 E C C:.5 E:.5 G G F:.5 E:.5 D:2 D:.5 E:.5 F F E:.5 D:.5 E C C:.5 E:.5 D G, B,:.5 D:.5 C:2
+birthday|Happy Birthday|n|3|88|G:.75 G:.25 A G C' B:2 G:.75 G:.25 A G D' C':2 G:.75 G:.25 G' E' C' B A F':.75 F':.25 E' C' D' C':2
+spring|Spring (Vivaldi)|c|3|92|C E E E D:.5 C:.5 G:3 G:.5 F:.5 E E E D:.5 C:.5 G:3 G:.5 F:.5 E F:.5 G:.5 F E D:2 B,
+morning|Morning Mood (Grieg)|c|3|80|G E D C D E G E D C D:.5 E:.5 D:.5 E:.5 G E G A E A G E D C:3
+canon|Canon theme (Pachelbel)|c|3|88|F#':2 E':2 D':2 C#':2 B:2 A:2 B:2 C#':2 D':2 C#':2 B:2 A:2 G:2 F#:2 G:2 E:2
+silent|Silent Night|n|3|90|G:1.5 A:.5 G E:3 G:1.5 A:.5 G E:3 D':2 D' B:3 C':2 C' G:3 A:2 A C':1.5 B:.5 A G:1.5 A:.5 G E:3 A:2 A C':1.5 B:.5 A G:1.5 A:.5 G E:3 D':2 D' F':1.5 D':.5 B C':3 E':3 C' G E G:1.5 F:.5 D C:3
+grace|Amazing Grace|n|4|80|G, C:2 E:.5 C:.5 E:2 D C:2 A, G,:2 G, C:2 E:.5 C:.5 E:2 D G:5 E G:1.5 E:.5 G:.5 E:.5 C:2 G, A,:1.5 C:.5 C:.5 A,:.5 G,:2 G, C:2 E:.5 C:.5 E:2 D C:5
+brahms|Lullaby (Brahms)|c|4|76|E:.5 E:.5 G:1.5 E:.5 E G:2 E:.5 G:.5 C' B A A G D:.5 E:.5 F D D:.5 E:.5 F:2 D:.5 F:.5 B:.5 A:.5 G B C':2 C:.5 C:.5 C':2 A:.5 F:.5 G:2 E:.5 C:.5 F G A G:2 C:.5 C:.5 C':2 A:.5 F:.5 G:2 E:.5 C:.5 F E D C:2
+cancan|Can-Can (Offenbach)|c|4|88|C:2 D:.5 F:.5 E:.5 D:.5 G G G:.5 A:.5 E:.5 F:.5 D D D:.5 F:.5 E:.5 D:.5 C:.5 C':.5 B:.5 A:.5 G:.5 F:.5 E:.5 D:.5 C:2 D:.5 F:.5 E:.5 D:.5 G G G:.5 A:.5 E:.5 F:.5 D D D:.5 F:.5 E:.5 D:.5 C:.5 G:.5 D:.5 E:.5 C:2
+minuet|Minuet in G (Petzold)|c|4|96|D' G:.5 A:.5 B:.5 C':.5 D' G G E' C':.5 D':.5 E':.5 F#':.5 G' G G C' D':.5 C':.5 B:.5 A:.5 B C':.5 B:.5 A:.5 G:.5 F# G:.5 A:.5 B:.5 G:.5 A:3 D' G:.5 A:.5 B:.5 C':.5 D' G G E' C':.5 D':.5 E':.5 F#':.5 G' G G C' D':.5 C':.5 B:.5 A:.5 B C':.5 B:.5 A:.5 G:.5 A B:.5 A:.5 G:.5 F#:.5 G:3
+eine|Eine Kleine Nachtmusik (Mozart)|c|4|92|G R:.5 D:.5 G R:.5 D:.5 G:.5 D:.5 G:.5 B:.5 D' R C' R:.5 A:.5 C' R:.5 A:.5 C':.5 A:.5 F#:.5 A:.5 D R
+sakura|Sakura|n|4|72|A A B:2 A A B:2 A B C' B A B:.5 A:.5 F:2 E C E F E E:.5 C:.5 B,:2 A A B:2 A A B:2 E F B:.5 A:.5 F E:4
+swan|Swan Lake theme (Tchaikovsky)|c|5|80|E':2 A:.5 B:.5 C':.5 D':.5 E':1.5 C':.5 E':1.5 C':.5 E':1.5 A:.5 C':.5 A:.5 E:.5 C':.5 A:4
+mountain|Hall of the Mountain King (Grieg)|c|5|80|A,:.5 B,:.5 C:.5 D:.5 E:.5 C:.5 E D#:.5 B,:.5 D# D:.5 A#,:.5 D A,:.5 B,:.5 C:.5 D:.5 E:.5 C:.5 E:.5 A:.5 G:.5 E:.5 C:.5 E:.5 G:2 A,:.5 B,:.5 C:.5 D:.5 E:.5 C:.5 E D#:.5 B,:.5 D# D:.5 A#,:.5 D A,:.5 B,:.5 C:.5 D:.5 E:.5 C:.5 E:.5 A:.5 G:.5 E:.5 C:.5 E:.5 A:2
+elise|Für Elise opening (Beethoven)|c|5|60|E':.5 D#':.5 E':.5 D#':.5 E':.5 B:.5 D':.5 C':.5 A R:.5 C:.5 E:.5 A:.5 B R:.5 E:.5 G#:.5 B:.5 C' R:.5 E:.5 E':.5 D#':.5 E':.5 D#':.5 E':.5 B:.5 D':.5 C':.5 A R:.5 C:.5 E:.5 A:.5 B R:.5 E:.5 C':.5 B:.5 A:2
+row|Row, Row, Row Your Boat|n|5|64|C C C:2/3 D:1/3 E E:2/3 D:1/3 E:2/3 F:1/3 G:2 C':1/3 C':1/3 C':1/3 G:1/3 G:1/3 G:1/3 E:1/3 E:1/3 E:1/3 C:1/3 C:1/3 C:1/3 G:2/3 F:1/3 E:2/3 D:1/3 C:2
+`.trim().split('\n').map(r=>{const [id,name,group,diff,bpm,seq]=r.split('|');const notes=parse(seq),end=notes.at(-1);
+  return {id,name,group,diff:+diff,bpm:+bpm,notes,secs:Math.round((end.beat+end.len)*60/bpm)}}).sort((a,b)=>a.diff-b.diff);
+const RANKS=[[0,'Little Listener'],[150,'Key Explorer'],[500,'Melody Maker'],[1200,'Rhythm Ranger'],[2500,'Piano Star'],[4500,'Maestro']];
+const COLORS=['#ff5a5f','#ff7a3c','#ff9f1c','#ffbc12','#ffd60a','#43c463','#37c59c','#2ec4d6','#4d99ea','#6c7bff','#9a6df0','#c264e0'];
 
 /* ---------- timing judge (no DOM, testable) ---------- */
 const samePitch=(a,b,any)=>any?(a-b)%12===0:a===b;
@@ -180,8 +208,7 @@ function renderWho(){
   show('who');
 }
 $('#newform').onsubmit=e=>{e.preventDefault();const name=$('#name').value.trim();if(!name){$('#name').focus();return}
-  me={name,avatar,xp:0,songs:{},grace:0.35,any:true,unlock:false,lat:60};db.players.push(me);save();$('#name').value='';renderHome();show('home')};
-const unlocked=i=>me.unlock||i===0||(me.songs[SONGS[i-1].id]?.stars||0)>0;
+  me={name,avatar,xp:0,songs:{},grace:0.35,any:true,lat:60};db.players.push(me);save();$('#name').value='';renderHome();show('home')};
 const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 function renderHome(){
   $('#hello').textContent=me.avatar+' Hi '+me.name+'!';
@@ -190,18 +217,25 @@ function renderHome(){
   $('#rank').textContent='Level '+(i+1)+': '+RANKS[i][1];
   $('#xpbar').style.width=next?100*(me.xp-RANKS[i][0])/(next[0]-RANKS[i][0])+'%':'100%';
   $('#xptext').textContent=next?me.xp+' points. '+(next[0]-me.xp)+' more to reach '+next[1]+'.':me.xp+' points. Top level!';
+  renderSongs();
+  $('#grace').value=me.grace;$('#anyoct').checked=me.any;$('#lat').value=me.lat;$('#latv').textContent=me.lat+' ms';
+}
+const FILTERS=[['All',()=>true],['Easy',s=>s.diff<=2],['Medium',s=>s.diff===3],['Hard',s=>s.diff>=4],['Classical',s=>s.group==='c'],['Nursery and folk',s=>s.group==='n']];
+let filter=0;
+function renderSongs(){
+  const f=$('#filters');f.textContent='';
+  FILTERS.forEach(([label],i)=>{const b=el('button',label);b.type='button';b.setAttribute('aria-pressed',i===filter);b.onclick=()=>{filter=i;renderSongs()};f.append(b)});
   const box=$('#songs');box.textContent='';
-  SONGS.forEach((s,k)=>{const rec=me.songs[s.id]||{stars:0,best:0},open=unlocked(k);const b=el('button',null,'song');b.disabled=!open;
-    b.append(el('span','Song '+(k+1),'mute'),el('span',s.name),el('span',s.tip,'mute'),
-      open?el('span',starText(rec.stars),'stars'):el('span','🔒 Get a star on song '+k+' to unlock','mute'));
+  for(const s of SONGS.filter(FILTERS[filter][1])){const rec=me.songs[s.id]||{stars:0,best:0},b=el('button',null,'song');
+    const size=s.secs<20?'Short':s.secs<35?'Medium length':'Long';
+    b.append(el('span',s.name),el('span','Difficulty '+'●'.repeat(s.diff)+'○'.repeat(5-s.diff)+' '+s.diff+'/5','mute'),
+      el('span',size+' · '+Math.floor(s.secs/60)+':'+String(s.secs%60).padStart(2,'0')+' · '+s.notes.length+' notes','mute'),el('span',starText(rec.stars),'stars'));
     if(rec.best)b.append(el('span','Best: '+rec.best+'%','mute'));
-    b.onclick=()=>openSong(s);box.append(b)});
-  $('#grace').value=me.grace;$('#anyoct').checked=me.any;$('#unlock').checked=me.unlock;$('#lat').value=me.lat;$('#latv').textContent=me.lat+' ms';
+    b.onclick=()=>openSong(s);box.append(b)}
 }
 $('#switch').onclick=renderWho;
 $('#grace').onchange=e=>{me.grace=+e.target.value;save()};
 $('#anyoct').onchange=e=>{me.any=e.target.checked;save()};
-$('#unlock').onchange=e=>{me.unlock=e.target.checked;save();renderHome()};
 $('#lat').oninput=e=>{me.lat=+e.target.value;$('#latv').textContent=me.lat+' ms';save()};
 let delArmed=false;
 $('#del').onclick=e=>{if(!delArmed){delArmed=true;e.target.textContent='Tap again to delete '+me.name;setTimeout(()=>{delArmed=false;e.target.textContent='Delete this player'},4000);return}
@@ -243,7 +277,7 @@ function listen(){
 /* ---------- game ---------- */
 let song=null,run=null;
 function say(t,cls){const m=$('#msg');m.textContent=t;m.className=cls||''}
-function openSong(s){song=s;run=null;$('#title').textContent=s.name;show('play');idle();say('Hear it first, then try Practice.')}
+function openSong(s){layout(s);song=s;run=null;$('#title').textContent=s.name;show('play');idle();say('Hear it first, then try Practice.')}
 function idle(){for(const id of ['demo','practice','perform','slow'])$('#'+id).disabled=false;$('#stop').hidden=true;
   $('#progress').textContent='';$('#micstate').textContent=micOn?'Microphone on.':'Microphone off: you can tap the keys on screen.'}
 async function start(mode){
@@ -290,19 +324,25 @@ function finish(){
   if(r.mode==='practice'){me.xp+=15;save();say('You finished the song! +15 points. Now try playing in time.','good');return}
   const pct=Math.round(100*r.hits/total),stars=pct>=90?3:pct>=75?2:pct>=55?1:0;
   const rec=me.songs[song.id]||(me.songs[song.id]={stars:0,best:0});
-  const first=!rec.stars&&stars>0;rec.stars=Math.max(rec.stars,stars);rec.best=Math.max(rec.best,pct);
+  rec.stars=Math.max(rec.stars,stars);rec.best=Math.max(rec.best,pct);
   const pts=r.hits+r.perfect+stars*20;me.xp+=pts;save();
-  const k=SONGS.indexOf(song);
-  say(starText(stars)+' '+r.hits+' of '+total+' notes. +'+pts+' points. '+(stars?(first&&k<4?'New song unlocked!':'Well done!'):'Nearly! Try Practice, then go again.'),stars?'good':'');
+  say(starText(stars)+' '+r.hits+' of '+total+' notes. +'+pts+' points. '+(stars?'Well done!':'Nearly! Try Practice, then go again.'),stars?'good':'');
 }
 
 /* ---------- drawing + on-screen keys ---------- */
 const cv=$('#cv'),g=cv.getContext('2d');
-const WHITE=[60,62,64,65,67,69,71,72],BLACK=[[61,1],[63,2],[66,4],[68,5],[70,6]];
+const isBlack=m=>[1,3,6,8,10].includes(m%12);
+let WHITE=[],BLACK=[];
+function layout(s){
+  let lo=Math.min(60,...s.notes.map(n=>n.midi)),hi=Math.max(72,...s.notes.map(n=>n.midi));
+  if(isBlack(lo))lo--;if(isBlack(hi))hi++;
+  WHITE=[];BLACK=[];for(let m=lo;m<=hi;m++){if(isBlack(m))BLACK.push([m,WHITE.length]);else WHITE.push(m)}
+}
+const noteX=(m,ww)=>isBlack(m)?BLACK.find(b=>b[0]===m)[1]*ww-ww*0.35:WHITE.indexOf(m)*ww+2;
 cv.addEventListener('pointerdown',e=>{
-  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,kh=r.height*0.28,ww=r.width/8;
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,kh=r.height*0.28,ww=r.width/WHITE.length;
   if(y<r.height-kh)return;
-  let m=WHITE[Math.min(7,Math.floor(x/ww))];
+  let m=WHITE[Math.min(WHITE.length-1,Math.floor(x/ww))];
   if(y<r.height-kh*0.4)for(const [bm,pos] of BLACK)if(Math.abs(x-pos*ww)<ww*0.3)m=bm;
   deafUntil=ctx().currentTime+0.4;tone(m,ctx().currentTime,0.5);flash[m]=performance.now();onNote(m,ctx().currentTime);
 });
@@ -312,7 +352,7 @@ function frame(){
   const W=cv.clientWidth,H=cv.clientHeight,d=window.devicePixelRatio||1;
   if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d)}if(cv.height!==Math.round(H*d))cv.height=Math.round(H*d);
   g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
-  const kh=H*0.28,line=H-kh,ww=W/8,pps=line/3.2;
+  const kh=H*0.28,line=H-kh,ww=W/WHITE.length,pps=line/3.2;
   let now=0,next=null;
   if(run){
     const t=ac.currentTime-run.t0;
@@ -331,16 +371,16 @@ function frame(){
     if(run)$('#progress').textContent=run.mode==='demo'?'':run.hits+' / '+run.notes.length+' notes';
   }else if(song){now=-0.6}
   const notes=run?run.notes:song.notes.map(n=>({midi:n.midi,at:n.beat*60/song.bpm,dur:n.len*60/song.bpm}));
-  for(let k=1;k<8;k++){g.fillStyle='rgba(255,255,255,.08)';g.fillRect(k*ww,0,1,line)}
+  for(let k=1;k<WHITE.length;k++){g.fillStyle='rgba(255,255,255,.08)';g.fillRect(k*ww,0,1,line)}
   g.save();g.beginPath();g.rect(0,0,W,line);g.clip();
   g.textAlign='center';g.textBaseline='middle';
   for(const n of notes){
     const bottom=line-(n.at-now)*pps,h=Math.max(16,n.dur*pps-4),top=bottom-h;
     if(bottom<0||top>line)continue;
-    const x=WHITE.indexOf(n.midi)*ww+4;
+    const x=noteX(n.midi,ww),bw=isBlack(n.midi)?ww*0.7:ww-4;
     g.fillStyle=n.state==='miss'?'#6b7191':COLORS[n.midi%12];g.globalAlpha=n.state==='hit'?0.3:1;
-    g.beginPath();g.roundRect?g.roundRect(x,top,ww-8,h,10):g.rect(x,top,ww-8,h);g.fill();
-    g.fillStyle='#111';g.font='800 '+Math.min(22,h)+'px system-ui';g.fillText(n.state==='hit'?'✓':NAMES[n.midi%12],x+ww/2-4,bottom-Math.min(h/2,16));
+    g.beginPath();g.roundRect?g.roundRect(x,top,bw,h,8):g.rect(x,top,bw,h);g.fill();
+    g.fillStyle='#111';g.font='800 '+Math.min(20,h,bw*0.62)+'px system-ui';g.fillText(n.state==='hit'?'✓':NAMES[n.midi%12],x+bw/2,bottom-Math.min(h/2,16));
     g.globalAlpha=1;
   }
   g.restore();g.textAlign='center';g.textBaseline='middle';
@@ -348,10 +388,11 @@ function frame(){
   const lit=m=>performance.now()-(flash[m]||-999)<250;
   WHITE.forEach((m,k)=>{
     g.fillStyle=lit(m)?'#8ff0b0':next&&next.midi===m?COLORS[m%12]:'#fff';g.fillRect(k*ww+1,line,ww-2,kh);
-    g.fillStyle=COLORS[m%12];g.beginPath();g.arc(k*ww+ww/2,H-22,Math.min(16,ww*0.36),0,7);g.fill();
-    g.fillStyle='#111';g.font='800 16px system-ui';g.fillText(NAMES[m%12],k*ww+ww/2,H-22);
+    g.fillStyle=COLORS[m%12];g.beginPath();g.arc(k*ww+ww/2,H-22,Math.min(16,ww*0.42),0,7);g.fill();
+    if(m===60){g.fillStyle='#111';g.fillRect(k*ww+ww*0.25,H-5,ww*0.5,3)}
+    g.fillStyle='#111';g.font='800 '+Math.min(16,ww*0.55)+'px system-ui';g.fillText(NAMES[m%12],k*ww+ww/2,H-22);
   });
-  for(const [m,pos] of BLACK){g.fillStyle=lit(m)?'#8ff0b0':'#14161f';g.fillRect(pos*ww-ww*0.3,line,ww*0.6,kh*0.6)}
+  for(const [m,pos] of BLACK){g.fillStyle=lit(m)?'#8ff0b0':next&&next.midi===m?COLORS[m%12]:'#14161f';g.fillRect(pos*ww-ww*0.3,line,ww*0.6,kh*0.6)}
 }
 requestAnimationFrame(frame);
 renderWho();
